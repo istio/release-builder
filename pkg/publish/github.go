@@ -22,7 +22,6 @@ import (
 	"regexp"
 	"strings"
 
-	"github.com/Masterminds/semver/v3"
 	"github.com/google/go-github/v35/github"
 	"golang.org/x/oauth2"
 
@@ -128,10 +127,11 @@ func GithubTag(client *github.Client, org string, repo string, version string, g
 	// Go module versioning convention.
 	// Keep the standard version as well for backwards compat
 	if goVersionEnabled && !strings.HasPrefix(version, "v") {
-		if _, err := semver.StrictNewVersion(version); err != nil {
-			return fmt.Errorf("cannot tag %v with invalid semantic version %v: %v", repo, version, err)
+		goVersion, ok := util.GoVersion(version)
+		if !ok {
+			return fmt.Errorf("cannot tag %v with invalid semantic version %v", repo, version)
 		}
-		versions = append(versions, fmt.Sprintf("v%s", version))
+		versions = append(versions, goVersion)
 	}
 
 	for _, version := range versions {

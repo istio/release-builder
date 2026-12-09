@@ -57,6 +57,7 @@ architectures: ${ARCHS}
 dependencies:
 ${DEPENDENCIES:-$(cat <<EOD
   istio:
+    goversionenabled: true
     git: https://github.com/${GITHUB_ORG}/istio
     branch: master
   api:

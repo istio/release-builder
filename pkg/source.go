@@ -70,7 +70,7 @@ func cloneRepo(manifest model.Manifest, repo string, dependency *model.Dependenc
 		return fmt.Errorf("failed to copy dependency %v to working directory: %v", repo, err)
 	}
 	// Tag the repo. This allows the build process to look at the git tag for version information
-	if err := TagRepo(manifest, manifest.RepoDir(repo)); err != nil {
+	if err := TagRepo(manifest, manifest.RepoDir(repo), dependency.GoVersionEnabled); err != nil {
 		return fmt.Errorf("failed to tag repo %v: %v", repo, err)
 	}
 	return nil
@@ -94,22 +94,37 @@ func SetupWorkDir(dir string) error {
 }
 
 // TagRepo tags a given git repo with the version from the manifest.
-func TagRepo(manifest model.Manifest, repo string) error {
+// If goVersionEnabled is set, it also adds the Go module style tag (v1.2.3). Go reads this tag
+// at build time and stamps it as the main module version in the binaries' build info.
+func TagRepo(manifest model.Manifest, repo string, goVersionEnabled bool) error {
 	headSha, err := GetSha(repo, "HEAD")
 	if err != nil {
 		return fmt.Errorf("failed to get HEAD SHA: %v", err)
 	}
-	currentTagSha, _ := GetSha(repo, manifest.Version)
-	if currentTagSha != "" {
-		if currentTagSha == headSha {
-			log.Infof("Tag %v already exists, but points to the right place.", manifest.Version)
-			return nil
+	tags := []string{manifest.Version}
+	if goVersionEnabled && !strings.HasPrefix(manifest.Version, "v") {
+		if goVersion, ok := util.GoVersion(manifest.Version); ok {
+			tags = append(tags, goVersion)
+		} else {
+			log.Infof("Version %v is not a strict semantic version, skipping Go version tag", manifest.Version)
 		}
-		return fmt.Errorf("tag %v already exists, retagging would move from %v to %v", manifest.Version, currentTagSha, headSha)
 	}
-	cmd := util.VerboseCommand("git", "tag", "--no-sign", manifest.Version)
-	cmd.Dir = repo
-	return cmd.Run()
+	for _, tag := range tags {
+		currentTagSha, _ := GetSha(repo, tag)
+		if currentTagSha != "" {
+			if currentTagSha == headSha {
+				log.Infof("Tag %v already exists, but points to the right place.", tag)
+				continue
+			}
+			return fmt.Errorf("tag %v already exists, retagging would move from %v to %v", tag, currentTagSha, headSha)
+		}
+		cmd := util.VerboseCommand("git", "tag", "--no-sign", tag)
+		cmd.Dir = repo
+		if err := cmd.Run(); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // GetSha returns the SHA for a given reference, or error if sha is not found
