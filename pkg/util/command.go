@@ -79,6 +79,15 @@ func YamlLog(prefix string, i interface{}) {
 	log.Infof("%s: %v", prefix, string(manifestYaml))
 }
 
+// GoVersion returns the Go module style tag for a release version, e.g. 1.2.3 -> v1.2.3.
+// It returns false if the version is not a strict semantic version, such as a dev build.
+func GoVersion(version string) (string, bool) {
+	if _, err := semver.StrictNewVersion(version); err != nil {
+		return "", false
+	}
+	return "v" + version, true
+}
+
 // IsValidSemver checks if the string is a valid semver
 // Mirror https://github.com/helm/helm/blob/9fafb4ad6811afb017cc464b630be2ff8390ac63/pkg/chart/metadata.go#L144
 func IsValidSemver(v string) bool {

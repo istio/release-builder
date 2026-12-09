@@ -59,6 +59,7 @@ ${DEPENDENCIES:-$(cat <<EOD
   istio:
     git: https://github.com/${GITHUB_ORG}/istio
     branch: master
+    goversionenabled: true
   api:
     git: https://github.com/${GITHUB_ORG}/api
     auto: modules

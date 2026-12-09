@@ -26,6 +26,7 @@ dependencies:
   istio:
     git: https://github.com/istio/istio
     branch: master
+    goversionenabled: true
   api:
     git: https://github.com/istio/api
     auto: modules
