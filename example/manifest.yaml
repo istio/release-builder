@@ -24,9 +24,9 @@ directory: /tmp/istio-release
 #           possible values are `deps` to check istio.deps, and `modules` to check go.mod
 dependencies:
   istio:
+    goversionenabled: true
     git: https://github.com/istio/istio
     branch: master
-    goversionenabled: true
   api:
     git: https://github.com/istio/api
     auto: modules
